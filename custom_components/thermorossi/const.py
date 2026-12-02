@@ -2,6 +2,10 @@
 
 DOMAIN = "thermorossi"
 DEFAULT_SCAN_INTERVAL = 30
+# Background polling interval, adjustable from the integration options (seconds)
+CONF_SCAN_INTERVAL = "scan_interval"
+MIN_SCAN_INTERVAL = 10
+MAX_SCAN_INTERVAL = 300
 
 # Fast-poll schedule after a command: every 1s for 10s, then every 2s up to 30s
 FAST_POLL_DELAYS = [*range(1, 11), *range(12, 32, 2)]

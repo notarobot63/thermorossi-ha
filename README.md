@@ -245,7 +245,7 @@ privately if you prefer, rather than attaching it to a public issue.
 |---------|-------------|
 | *Ambient temperature* is unavailable | The stove only measures room temperature with the optional room control module. Without it, the value is unavailable. |
 | The weekly schedule fires on the wrong day or at the wrong time | The stove applies its schedule with its own clock (*Internal clock* sensor, `weekday` attribute: 1 = Monday), not with Home Assistant's. If that clock or its weekday has drifted, set it again on the stove's display. |
-| A command seems to have no effect | The module accepts commands immediately, but the stove takes a few seconds to apply them. After any command the integration polls every 1-2 s for about 30 s, then every 30 s. |
+| A command seems to have no effect | The module accepts commands immediately, but the stove takes a few seconds to apply them. After any command the integration polls every 1-2 s for about 30 s, then at the background interval (30 s by default). |
 | The module stops answering for a few seconds | Above roughly 20 requests per second the module saturates. Avoid running other tools that poll it in a tight loop alongside the integration. |
 
 ---
@@ -285,7 +285,7 @@ Two ready-to-use card configurations are included:
 
 - **Transport**: HTTP (local network only, no TLS - WiNET firmware limitation)
 - **Full API notes**: [WINET_API.md](WINET_API.md), written against firmware 0.73, and a section on the `params` format of firmwares 0.79 and 0.43 (decoding table, toggle command, settings reply)
-- **Polling interval**: 30 seconds (background), 1 s × 10 + 2 s × 10 after any command (on/off, power, fan, setpoint)
+- **Polling interval**: 30 seconds by default (background), adjustable from 10 to 300 seconds in the integration options (**Settings → Devices & services → Thermorossi → Configure**); 1 s × 10 + 2 s × 10 after any command (on/off, power, fan, setpoint)
 - **API**: `POST /ajax/get-registers` and `POST /ajax/set-register`
 - **ON/OFF values**: `23040` (0x5A00) and `42240` (0xA500) - bitwise complements (industrial safety pattern)
 - **No cloud dependency**, no Thermorossi account required

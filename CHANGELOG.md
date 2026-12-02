@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- The background polling interval is now an option of the integration (**Configure** on the integration page): 10 to 300 seconds, 30 seconds by default as before. Changing it reloads the integration; nothing changes for existing installations until the option is set.
+
 ## [1.5.5]
 
 ### Documentation

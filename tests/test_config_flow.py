@@ -6,10 +6,15 @@ import pytest
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMockResponse
 
-from custom_components.thermorossi.const import DOMAIN
+from custom_components.thermorossi.const import (
+    CONF_SCAN_INTERVAL,
+    DOMAIN,
+    MAX_SCAN_INTERVAL,
+    MIN_SCAN_INTERVAL,
+)
 
 from .conftest import GET_URL, HOST, STATUS_URL, make_params, make_registers
 
@@ -121,3 +126,45 @@ async def test_reconfigure(hass: HomeAssistant, aioclient_mock, config_entry) ->
     assert config_entry.data[CONF_HOST] == "192.168.1.200"
     assert config_entry.unique_id == "192.168.1.200"
     assert config_entry.title == "Thermorossi (192.168.1.200)"
+
+
+async def test_options_flow_sets_scan_interval(
+    hass: HomeAssistant, aioclient_mock, config_entry
+) -> None:
+    aioclient_mock.post(GET_URL, json=make_registers())
+    aioclient_mock.post(STATUS_URL, json={"fwVer": "0.73"})
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "init"
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_SCAN_INTERVAL: 10}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert config_entry.options == {CONF_SCAN_INTERVAL: 10}
+
+    # The entry is reloaded with the new interval
+    await hass.async_block_till_done()
+    assert config_entry.runtime_data.update_interval.total_seconds() == 10
+
+
+@pytest.mark.parametrize("value", [MIN_SCAN_INTERVAL - 1, MAX_SCAN_INTERVAL + 1])
+async def test_options_flow_rejects_out_of_range(
+    hass: HomeAssistant, aioclient_mock, config_entry, value
+) -> None:
+    aioclient_mock.post(GET_URL, json=make_registers())
+    aioclient_mock.post(STATUS_URL, json={"fwVer": "0.73"})
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], {CONF_SCAN_INTERVAL: value}
+        )
+    assert config_entry.options == {}

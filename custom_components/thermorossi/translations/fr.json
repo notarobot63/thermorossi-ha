@@ -28,6 +28,17 @@
       "reconfigure_successful": "L'adresse du poêle a été mise à jour."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Intervalle d'interrogation",
+        "description": "Fréquence de lecture du poêle en arrière-plan. Le module est un petit serveur web mono-tâche : 10 s au minimum, 30 s par défaut. Après une commande, l'intégration interroge toujours plus vite pendant environ 30 s.",
+        "data": {
+          "scan_interval": "Intervalle d'interrogation"
+        }
+      }
+    }
+  },
   "entity": {
     "switch": {
       "stove": {

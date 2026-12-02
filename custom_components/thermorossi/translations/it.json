@@ -28,6 +28,17 @@
       "reconfigure_successful": "L'indirizzo della stufa è stato aggiornato."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Intervallo di interrogazione",
+        "description": "Frequenza di lettura della stufa in background. Il modulo è un piccolo server web a thread singolo: minimo 10 s, 30 s predefinito. Dopo un comando l'integrazione interroga sempre più rapidamente per circa 30 s.",
+        "data": {
+          "scan_interval": "Intervallo di interrogazione"
+        }
+      }
+    }
+  },
   "entity": {
     "switch": {
       "stove": {
