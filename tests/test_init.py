@@ -754,3 +754,12 @@ async def test_params_alarm_states(
     with pytest.raises(HomeAssistantError):
         await _switch(hass, "turn_on")
     assert stove.toggles == 0
+
+
+async def test_scan_interval_defaults_to_30_seconds(
+    hass: HomeAssistant, aioclient_mock, config_entry
+) -> None:
+    aioclient_mock.post(GET_URL, json=make_registers())
+    aioclient_mock.post(STATUS_URL, json={"fwVer": "0.73"})
+    await _setup(hass, config_entry)
+    assert config_entry.runtime_data.update_interval == timedelta(seconds=30)

@@ -19,6 +19,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .const import (
     DOMAIN,
+    CONF_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
     FAST_POLL_DELAYS,
     REFRESH_COOLDOWN,
@@ -110,7 +111,9 @@ class ThermorossiCoordinator(DataUpdateCoordinator[dict[int, int]]):
             _LOGGER,
             config_entry=entry,
             name=DOMAIN,
-            update_interval=timedelta(seconds=DEFAULT_SCAN_INTERVAL),
+            update_interval=timedelta(
+                seconds=entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+            ),
             # The default 10s cooldown would swallow the 1s fast-poll requests.
             request_refresh_debouncer=Debouncer(
                 hass, _LOGGER, cooldown=REFRESH_COOLDOWN, immediate=True

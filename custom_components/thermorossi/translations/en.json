@@ -28,6 +28,17 @@
       "reconfigure_successful": "The stove address has been updated."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Polling interval",
+        "description": "How often the stove is read in the background. The module is a small single-threaded web server: 10 s is the minimum, 30 s the default. After a command the integration always polls faster for about 30 s.",
+        "data": {
+          "scan_interval": "Polling interval"
+        }
+      }
+    }
+  },
   "entity": {
     "switch": {
       "stove": {
