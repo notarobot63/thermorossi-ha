@@ -286,8 +286,11 @@ class ThermorossiCoordinator(DataUpdateCoordinator[dict[int, int]]):
         params = await self._parse(body, DIALECT_PARAMS, PARAMS_REQUIRED)
         settings = body if "tempDiv" in body else await self._read_params_settings()
         self.temp_div = positive_number(settings, "tempDiv", PARAMS_DEFAULT_TEMP_DIV)
+        # Without setTempDiv, a module that refuses key=019 (0.43) has its setpoint
+        # in half degrees; one that answers it (0.17, issue #5) in whole degrees, as 0.79.
+        answered = bool(settings) and settings.get("result") is not False
         self.set_temp_div = positive_number(
-            settings, "setTempDiv", PARAMS_DEFAULT_TEMP_DIV
+            settings, "setTempDiv", 1 if answered else PARAMS_DEFAULT_TEMP_DIV
         )
         self.num_power = max(
             1, int(positive_number(settings, "numPower", PARAMS_DEFAULT_NUM_POWER))
