@@ -527,6 +527,31 @@ async def test_params_no_divisor_anywhere_firmware_043(
     assert stove.settings_reads == 1
 
 
+async def test_params_no_divisor_key_019_answered_firmware_017(
+    hass: HomeAssistant, aioclient_mock, config_entry
+) -> None:
+    """Real firmware 0.17 (issue #5): key=019 answered without divisors; ambient
+    in half degrees (44 = 22 °C), setpoint in whole degrees (21 = 21 °C)."""
+    stove = ParamsStove(p0=44, p50=21)
+    for field in ("tempDiv", "setTempDiv", "numPower", "custom"):
+        del stove.reply[field]
+    stove.settings = {"fwUpdate": False, "mode": 0, "model": 5, "localWeb": 1,
+                      "tStart": 19, "tStop": 21, "mon": [151, 158, 164, 176]}
+    aioclient_mock.post(GET_URL, side_effect=stove.side_effect)
+    aioclient_mock.post(SET_URL, json={"result": True})
+    await _setup(hass, config_entry)
+
+    assert hass.states.get("sensor.thermorossi_ambient_temperature").state == "22.0"
+    assert hass.states.get("number.thermorossi_temperature_setpoint").state == "21.0"
+    await hass.services.async_call(
+        "number", "set_value",
+        {"entity_id": "number.thermorossi_temperature_setpoint", "value": 10},
+        blocking=True,
+    )
+    set_call = next(c for c in aioclient_mock.mock_calls if str(c[1]) == SET_URL)
+    assert set_call[2] == "key=002&memory=1&regId=50&value=10"
+
+
 async def test_params_unreadable_settings_read_again(
     hass: HomeAssistant, aioclient_mock, config_entry
 ) -> None:
