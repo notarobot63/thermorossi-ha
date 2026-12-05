@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.6.1]
+
+### Fixed (`params` format, firmware 0.17)
+- The setpoint was shown and written at half its value on firmware 0.17 (issue #5): this module answers the settings request (`key=019`) but sends no divisor, and its setpoint is in whole degrees, as on 0.79. Without `setTempDiv`, the setpoint is now read in half degrees only when the module refuses `key=019` (firmware 0.43), and in whole degrees otherwise. The ambient temperature is unchanged (half degrees).
+
 ## [1.6.0]
 
 ### Added
