@@ -133,6 +133,10 @@ PARAM_STATUS = 2       # Stove state (PARAMS_STATUS_CODES)
 PARAM_ALARM = 3        # Alarm bit field (PARAMS_ALARM_CODES), meaningful in alarm states
 PARAM_SET_TEMP = 50    # Setpoint: value * setTempDiv °C, written with memory=1
 PARAM_POWER = 51       # Power level 1..numPower, written with memory=1
+# Ducted fan 2 (canalisation): 1-5 = level, 6 = auto, read with key=020&category=6.
+# Only some stoves have it (issue #8); written with memory=1 like the others.
+PARAM_DUCT_FAN_2 = 94
+PARAMS_DUCT_PAYLOAD = "key=020&category=6"
 PARAM_RTC_DAY = 59     # Stove clock: weekday 1-7 (1 = Monday)
 PARAM_RTC_HOUR = 60    # Stove clock: hour, BCD
 PARAM_RTC_MINUTE = 61  # Stove clock: minute, BCD

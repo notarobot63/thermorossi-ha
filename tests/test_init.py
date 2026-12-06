@@ -340,6 +340,9 @@ class ParamsStove:
         self.toggles = 0
         self.settings: dict = {}
         self.settings_reads = 0
+        # Category 6 values (ducted fan 2); None: the module refuses this category
+        self.duct: list | None = None
+        self.duct_reads = 0
 
     async def side_effect(self, method, url, data):
         data = str(data)
@@ -350,6 +353,13 @@ class ParamsStove:
         if data == "key=019":
             self.settings_reads += 1
             return AiohttpClientMockResponse(method, url, json=self.settings)
+        if "category=6" in data:
+            self.duct_reads += 1
+            if self.duct is None:
+                return AiohttpClientMockResponse(method, url, json={"result": False})
+            return AiohttpClientMockResponse(
+                method, url, json={"params": self.duct, "cat": 6, "signal": 4}
+            )
         if "category=1" in data:
             # Some modules answer category 1 with an empty list
             return AiohttpClientMockResponse(
@@ -372,6 +382,43 @@ async def _setup_params(hass, aioclient_mock, config_entry, **overrides) -> Para
 async def _refresh(hass: HomeAssistant, config_entry) -> None:
     await config_entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
+
+
+async def test_params_duct_fan_2(hass: HomeAssistant, aioclient_mock, config_entry) -> None:
+    """Issue #8: register 94, read in category 6 (values from the user's capture)."""
+    stove = ParamsStove()
+    stove.duct = [[0, 38], [2, 0], [90, 0], [91, 1], [92, 3], [94, 2], [96, 60],
+                  [97, 18], [190, 9], [191, 9], [199, 0]]
+    aioclient_mock.post(GET_URL, side_effect=stove.side_effect)
+    aioclient_mock.post(SET_URL, json={"result": True})
+    await _setup(hass, config_entry)
+
+    fan = hass.states.get("select.thermorossi_ducted_fan_2")
+    assert fan.state == "2"
+    assert fan.attributes["options"] == ["1", "2", "3", "4", "5", "auto"]
+    # Category 2 keeps the last word on the values both categories carry
+    assert hass.states.get("sensor.thermorossi_ambient_temperature").state == "23.0"
+
+    await hass.services.async_call(
+        "select", "select_option",
+        {"entity_id": "select.thermorossi_ducted_fan_2", "option": "auto"},
+        blocking=True,
+    )
+    set_call = next(c for c in aioclient_mock.mock_calls if str(c[1]) == SET_URL)
+    assert set_call[2] == "key=002&memory=1&regId=94&value=6"
+
+    stove.duct[5] = [94, 6]
+    await _refresh(hass, config_entry)
+    assert hass.states.get("select.thermorossi_ducted_fan_2").state == "auto"
+
+
+async def test_params_no_duct_fan(hass: HomeAssistant, aioclient_mock, config_entry) -> None:
+    """A module that refuses category 6 gets no entity and no extra read per poll."""
+    stove = await _setup_params(hass, aioclient_mock, config_entry)
+    assert config_entry.state is ConfigEntryState.LOADED
+    assert hass.states.get("select.thermorossi_ducted_fan_2") is None
+    await _refresh(hass, config_entry)
+    assert stove.duct_reads == 1
 
 
 async def test_params_entities(hass: HomeAssistant, aioclient_mock, config_entry) -> None:
@@ -411,7 +458,8 @@ async def test_params_reads_category_2(
 ) -> None:
     await _setup_params(hass, aioclient_mock, config_entry)
     reads = [str(c[2]) for c in aioclient_mock.mock_calls if str(c[1]) == GET_URL]
-    assert reads == ["key=020&category=1", "key=020&category=2"]
+    # Category 6 is probed once, for the ducted fan
+    assert reads == ["key=020&category=1", "key=020&category=2", "key=020&category=6"]
 
     aioclient_mock.mock_calls.clear()
     await _refresh(hass, config_entry)

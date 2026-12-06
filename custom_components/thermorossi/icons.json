@@ -62,6 +62,11 @@
       "set_temperature": {
         "default": "mdi:thermometer"
       }
+    },
+    "select": {
+      "duct_fan_2": {
+        "default": "mdi:fan"
+      }
     }
   }
 }

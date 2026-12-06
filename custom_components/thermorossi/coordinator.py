@@ -57,7 +57,9 @@ from .const import (
     PARAMS_STATUS_CODES,
     PARAMS_STATUS_OPTIONS,
     PARAMS_TOGGLE_GUARD,
+    PARAMS_DUCT_PAYLOAD,
     PARAMS_TOGGLE_PAYLOAD,
+    PARAM_DUCT_FAN_2,
     PARAM_ALARM,
     PARAM_STATUS,
 )
@@ -101,6 +103,8 @@ class ThermorossiCoordinator(DataUpdateCoordinator[dict[int, int]]):
         self.toggle_lock = asyncio.Lock()
         self._warned_custom = False
         self._params_settings: dict[str, Any] | None = None
+        # "params" dialect: ducted fan 2 found in category 6 (None = not checked yet)
+        self.has_duct_fan: bool | None = None
         # Raw get-registers replies, by request payload, for diagnostics
         self.last_payloads: dict[str, Any] = {}
         # The WiNET module is a tiny single-threaded HTTP server: serialize
@@ -284,6 +288,7 @@ class ThermorossiCoordinator(DataUpdateCoordinator[dict[int, int]]):
     async def _update_params(self, body: Any) -> dict[int, int]:
         """Decode a "params" dialect reply and its scale factors."""
         params = await self._parse(body, DIALECT_PARAMS, PARAMS_REQUIRED)
+        params = {**await self._read_duct_fan(), **params}
         settings = body if "tempDiv" in body else await self._read_params_settings()
         self.temp_div = positive_number(settings, "tempDiv", PARAMS_DEFAULT_TEMP_DIV)
         # Without setTempDiv, a module that refuses key=019 (0.43) has its setpoint
@@ -305,6 +310,23 @@ class ThermorossiCoordinator(DataUpdateCoordinator[dict[int, int]]):
                 self.host, custom, PARAMS_DEFAULT_CUSTOM,
             )
         return params
+
+    async def _read_duct_fan(self) -> dict[int, int]:
+        """Category 6 values, read only on stoves that showed the ducted fan there."""
+        if self.has_duct_fan is False:
+            return {}
+        if self.has_duct_fan:
+            return await self._parse(await self._read(PARAMS_DUCT_PAYLOAD), DIALECT_PARAMS)
+        # First poll: a module without this category must not fail the setup.
+        # shortcut: a transient error here hides the fan until the integration is
+        # reloaded; retry the probe if users report it.
+        try:
+            duct = parse_registers(await self._read(PARAMS_DUCT_PAYLOAD), DIALECT_PARAMS)
+        except (UpdateFailed, ValueError) as err:
+            _LOGGER.debug("No category 6 on stove (%s): %s", self.host, err)
+            duct = {}
+        self.has_duct_fan = PARAM_DUCT_FAN_2 in duct
+        return duct if self.has_duct_fan else {}
 
     async def _read_params_settings(self) -> dict[str, Any]:
         """Read the module settings once, for firmwares that leave them out of the values."""

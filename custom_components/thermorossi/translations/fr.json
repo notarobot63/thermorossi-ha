@@ -169,6 +169,19 @@
       "set_temperature": {
         "name": "Consigne température"
       }
+    },
+    "select": {
+      "duct_fan_2": {
+        "name": "Ventilateur canalisation 2",
+        "state": {
+          "1": "Niveau 1",
+          "2": "Niveau 2",
+          "3": "Niveau 3",
+          "4": "Niveau 4",
+          "5": "Niveau 5",
+          "auto": "Auto"
+        }
+      }
     }
   }
 }

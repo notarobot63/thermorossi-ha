@@ -8,7 +8,9 @@ from homeassistant.helpers import device_registry as dr
 from .const import DOMAIN
 from .coordinator import ThermorossiConfigEntry, ThermorossiCoordinator
 
-PLATFORMS = [Platform.SENSOR, Platform.SWITCH, Platform.BINARY_SENSOR, Platform.NUMBER]
+PLATFORMS = [
+    Platform.SENSOR, Platform.SWITCH, Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SELECT
+]
 
 
 def _migrate_device_identifier(hass: HomeAssistant, entry: ThermorossiConfigEntry) -> None:

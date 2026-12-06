@@ -422,6 +422,8 @@ The divisors `tempDiv` and `setTempDiv`, as well as `numPower` and `custom`, als
 
 `custom` is the model customization code: the page changes its display and tables for about a hundred codes. Everything below applies to the default branch (`65535`, the one in the captures).
 
+Stoves with a ducted fan (canalisation) show it on another tab of the official page, which polls `key=020&category=6` instead. On the stove of issue #8 (firmware 0.17), that reply carries ids `0`, `2`, `90`, `91`, `92`, `94`, `96`, `97`, `190`, `191`, `199` (`[90,0]`, `[91,1]`, `[92,3]`, `[96,60]`, `[97,18]`, `[190,9]`, `[191,9]`): only `94` is understood so far. The integration probes this category once at startup and reads it at every poll only if `94` is there.
+
 ### Decoding table
 
 | id / field | Meaning | Decoding |
@@ -431,6 +433,7 @@ The divisors `tempDiv` and `setTempDiv`, as well as `numPower` and `custom`, als
 | `3` | Alarms | Bit field below, shown only in states 8 and 9 |
 | `50` | Setpoint | × `setTempDiv` °C, raw bounds 5 to 40 |
 | `51` | Power | 1 to `numPower` |
+| `94` | Ducted fan 2 (canalisation) | 1–5 = level, 6 = auto. Only in `key=020&category=6`, on stoves that have this fan (issue #8) |
 | `59` | Stove clock: day of the week | 1 = Monday … 7 = Sunday |
 | `60`, `61` | Stove clock: hour, minute | BCD (`0x16` = 16 h) |
 | `62`, `63`, `64` | Stove clock: day, month, year | BCD, year + 2000 |
