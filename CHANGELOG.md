@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.7.0]
+
+### Added (`params` format)
+- Ducted fan 2 (canalisation): a new **Ducted fan 2** select (Level 1 to 5, Auto) on stoves that have this fan (issue #8). The integration checks once at startup whether the module reports it (`key=020&category=6`, register 94), and only then reads it at every poll; other stoves get no new entity and no extra request.
+
 ## [1.6.1]
 
 ### Fixed (`params` format, firmware 0.17)
