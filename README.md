@@ -123,7 +123,7 @@ only the entities this firmware provides:
 | Internal clock (`sensor`) | Diagnostic |
 | Temperature setpoint, Power level (`number`) | Setpoint 5–40 °C, step taken from the module; power 1 to the module's maximum (5 on the tested stove). Unavailable in the `alarm` states |
 | Temperature setpoint, Power level (`sensor`) | Read-only duplicates, *disabled by default* |
-| Ducted fan 2 (`select`) | Level 1 to 5 or Auto. Only on stoves with this fan (read from the official page's ventilation tab) |
+| Ducted fan 2 (`select`) | Level 1 to 5 or Auto. Only on stoves with this fan (read from the official page's ventilation tab); confirmed by a user on a real stove (firmware 0.17) |
 
 Fan speed, flue temperature, pellets, chrono and weekly schedule are not
 available on this firmware: cards and automations that use them need adapting.
