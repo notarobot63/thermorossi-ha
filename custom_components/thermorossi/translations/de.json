@@ -1,0 +1,187 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "title": "Mit Thermorossi-Ofen verbinden",
+                "description": "Gib die IP-Adresse deines Thermorossi-Ofens ein.",
+                "data": {
+                    "host": "Hostname oder IP-Adresse"
+                }
+            },
+            "reconfigure": {
+                "title": "Ofenadresse ändern",
+                "description": "Gib die neue IP-Adresse oder den neuen Hostnamen deines Thermorossi-Ofens ein.",
+                "data": {
+                    "host": "Hostname oder IP-Adresse"
+                }
+            }
+        },
+        "error": {
+            "invalid_host": "Ungültiger Hostname oder ungültige IP-Adresse.",
+            "cannot_connect": "Verbindung zum Ofen fehlgeschlagen. Prüfe die IP-Adresse und ob der Ofen eingeschaltet ist.",
+            "http_error": "Ein Gerät hat unter dieser Adresse mit einem HTTP-Fehler geantwortet. Öffne im Browser die Seite /management.html unter dieser Adresse und prüfe, ob die IP-Adresse tatsächlich zum WiNET-Modul des Ofens gehört. Details findest du in den Protokollen von Home Assistant.",
+            "not_json": "Unter dieser Adresse hat ein Gerät geantwortet, das offenbar kein WiNET-Modul ist. Prüfe die IP-Adresse. Details findest du in den Protokollen von Home Assistant.",
+            "unexpected_payload": "Die Integration kann die Antwort des WiNET-Moduls nicht verarbeiten. Möglicherweise wird die Firmware nicht unterstützt. Details findest du in den Protokollen von Home Assistant."
+        },
+        "abort": {
+            "already_configured": "Dieser Ofen ist bereits eingerichtet.",
+            "reconfigure_successful": "Die Ofenadresse wurde aktualisiert."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Abfrageintervall",
+                "description": "Legt fest, wie oft der Ofen im Hintergrund abgefragt wird. Der kleine Webserver des Moduls verarbeitet Anfragen nacheinander. Das Mindestintervall beträgt 10 s, die Voreinstellung 30 s. Nach einem Befehl fragt die Integration den Ofen etwa 30 s lang häufiger ab.",
+                "data": {
+                    "scan_interval": "Abfrageintervall"
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "stove": {
+                "name": "Ofen"
+            }
+        },
+        "sensor": {
+            "status": {
+                "name": "Zustand",
+                "state": {
+                    "off": "Aus",
+                    "start": "Startvorgang",
+                    "work": "Heizbetrieb",
+                    "wait_on": "Bereitschaft",
+                    "temp_ok": "Temperatur in Ordnung",
+                    "no_prog": "Kein Zeitplan",
+                    "wait_time": "Bereitschaft nach Zeitplan",
+                    "stop": "Störabschaltung",
+                    "sunout": "Sommerabschaltung",
+                    "wait_flame": "Warten auf Flamme",
+                    "brazier_cleaning": "Brennschalenreinigung",
+                    "final_cleaning": "Endreinigung",
+                    "standby": "Bereitschaft",
+                    "alarm": "Alarm",
+                    "alarm_memory": "Alarmspeicher",
+                    "unknown": "Unbekannt"
+                }
+            },
+            "set_temperature": {
+                "name": "Solltemperatur"
+            },
+            "air_temperature": {
+                "name": "Raumtemperatur"
+            },
+            "fire_level": {
+                "name": "Leistungsstufe"
+            },
+            "fan_speed": {
+                "name": "Gebläsedrehzahl"
+            },
+            "flue_temperature": {
+                "name": "Abgastemperatur"
+            },
+            "rtc_clock": {
+                "name": "Interne Uhr",
+                "state_attributes": {
+                    "weekday": {
+                        "name": "Wochentag"
+                    }
+                }
+            },
+            "alarm_message": {
+                "name": "Alarmmeldung",
+                "state": {
+                    "ok": "OK",
+                    "no_pellets": "Keine Pellets / Brenner reinigen",
+                    "start_failed": "Start fehlgeschlagen / Brenner reinigen",
+                    "flue_gas_blocked": "Abgase werden nicht abgeführt / Abgasleitung prüfen",
+                    "max_temp": "Höchsttemperaturalarm",
+                    "flue_probe_disconnected": "Abgastemperaturfühler nicht angeschlossen",
+                    "exhaust_fan_rpm": "Drehzahlsensor des Abgasgebläses defekt",
+                    "exhaust_fan_fault": "Alarm am Abgasgebläse",
+                    "seismic": "Erdbebenalarm",
+                    "probe_s1_disconnected": "Fühler S1 nicht angeschlossen",
+                    "probe_s2_disconnected": "Fühler S2 nicht angeschlossen",
+                    "probe_acs_disconnected": "Fühler ACS nicht angeschlossen",
+                    "probe_sta_disconnected": "Fühler STA nicht angeschlossen",
+                    "cleaning_motor": "Reinigungsmotor defekt",
+                    "ash_drawer_full": "Aschebehälter voll",
+                    "ash_drawer_missing": "Aschebehälter fehlt",
+                    "lcd_timeout": "LCD-Zeitüberschreitung",
+                    "probe_stg_disconnected": "Fühler STG nicht angeschlossen",
+                    "flue_overtemp": "Abgastemperatur zu hoch",
+                    "low_pressure": "Druck zu niedrig",
+                    "thermal_safety": "Thermische Sicherung",
+                    "pellet_door_open": "Pelletfach offen",
+                    "unknown": "Unbekannter Alarm"
+                }
+            },
+            "chrono_program": {
+                "name": "Wochenplan",
+                "state_attributes": {
+                    "monday": {
+                        "name": "Montag"
+                    },
+                    "tuesday": {
+                        "name": "Dienstag"
+                    },
+                    "wednesday": {
+                        "name": "Mittwoch"
+                    },
+                    "thursday": {
+                        "name": "Donnerstag"
+                    },
+                    "friday": {
+                        "name": "Freitag"
+                    },
+                    "saturday": {
+                        "name": "Samstag"
+                    },
+                    "sunday": {
+                        "name": "Sonntag"
+                    }
+                }
+            }
+        },
+        "binary_sensor": {
+            "error_stop": {
+                "name": "Störabschaltung"
+            },
+            "alarm": {
+                "name": "Alarm"
+            },
+            "pellets_low": {
+                "name": "Wenig Pellets"
+            },
+            "chrono": {
+                "name": "Zeitschaltuhr aktiv"
+            }
+        },
+        "number": {
+            "fire_level": {
+                "name": "Leistungsstufe"
+            },
+            "fan_speed": {
+                "name": "Gebläsedrehzahl"
+            },
+            "set_temperature": {
+                "name": "Solltemperatur"
+            }
+        },
+        "select": {
+            "duct_fan_2": {
+                "name": "Kanalgebläse 2",
+                "state": {
+                    "1": "Stufe 1",
+                    "2": "Stufe 2",
+                    "3": "Stufe 3",
+                    "4": "Stufe 4",
+                    "5": "Stufe 5",
+                    "auto": "Automatisch"
+                }
+            }
+        }
+    }
+}
