@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.8.0]
+
+### Added
+- German translation: entity names, stove states, alarm messages and configuration forms. Contributed by @lejacobdev (#9).
+
 ## [1.7.0]
 
 ### Added (`params` format)

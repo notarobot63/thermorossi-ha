@@ -8,7 +8,7 @@
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/integration)
 ![HA min version](https://img.shields.io/badge/HA-2024.11%2B-blue)
-![Languages](https://img.shields.io/badge/languages-EN%20%7C%20FR%20%7C%20IT-green)
+![Languages](https://img.shields.io/badge/languages-EN%20%7C%20FR%20%7C%20IT%20%7C%20DE-green)
 
 Local polling integration for **Thermorossi** pellet stoves equipped with the **WiNET** WiFi module (Micronova).
 
@@ -300,6 +300,7 @@ Two ready-to-use card configurations are included:
 | English | ✅ Default |
 | French | ✅ `translations/fr.json` |
 | Italian | ✅ `translations/it.json` |
+| German | ✅ `translations/de.json` |
 
 Entity names, stove states, alarm messages and config flow errors are fully translated.
 
