@@ -44,6 +44,7 @@ from .parsing import (
     is_valid_host,
     normalize_host,
     parse_registers,
+    redact_body,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -125,12 +126,17 @@ class ThermorossiConfigFlow(ConfigFlow, domain=DOMAIN):
 
                 error = await self._test_connection(host)
                 if error is None:
-                    return self.async_update_reload_and_abort(
+                    self.hass.config_entries.async_update_entry(
                         entry,
                         unique_id=host,
                         title=f"Thermorossi ({host})",
                         data={**entry.data, CONF_HOST: host},
                     )
+                    # A loaded entry is reloaded by its update listener; one whose
+                    # setup failed (typically the old address) has none.
+                    if not entry.update_listeners:
+                        self.hass.config_entries.async_schedule_reload(entry.entry_id)
+                    return self.async_abort(reason="reconfigure_successful")
                 errors["base"] = error
 
         return self.async_show_form(
@@ -163,9 +169,10 @@ class ThermorossiConfigFlow(ConfigFlow, domain=DOMAIN):
                 check_register_layout(parse_registers(payload), REQUIRED_REGISTERS)
         except ValueError as err:
             _LOGGER.warning(
-                # Full body: the only clue for supporting another firmware's format
+                # Full body: the only clue for supporting another firmware's format.
+                # Users paste this line in public issues: no WiFi name in it.
                 "Unexpected reply from %s (%s, WiNET firmware %s), body: %s",
-                url, err, await self._firmware_version(host), body,
+                url, err, await self._firmware_version(host), redact_body(body),
             )
             return "unexpected_payload"
         return None

@@ -145,7 +145,10 @@ class ThermorossiFanSpeedSensor(ThermorossiBaseSensor):
 
 
 class ThermorossiAlarmMessageSensor(ThermorossiBaseSensor):
-    """Shows the first active alarm message, or 'ok' when no alarm."""
+    """Shows the first active alarm message, or 'ok' when no alarm.
+
+    'unknown' when the stove is stopped on an alarm it does not name.
+    """
     _attr_translation_key = "alarm_message"
     _attr_device_class = SensorDeviceClass.ENUM
 
@@ -157,11 +160,12 @@ class ThermorossiAlarmMessageSensor(ThermorossiBaseSensor):
 
     @property
     def native_value(self) -> str | None:
-        if self.coordinator.data is None:
+        code = self.coordinator.alarm_code
+        if self.coordinator.data is None or code is None:
             return None
-        bits = active_alarm_bits(self.coordinator.alarm_code)
+        bits = active_alarm_bits(code)
         if not bits:
-            return "ok"
+            return "unknown" if self.in_error else "ok"
         return self.coordinator.alarm_codes.get(bits[0], "unknown")
 
 

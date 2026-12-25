@@ -56,14 +56,15 @@ class ThermorossiAlarmSensor(ThermorossiBaseBinarySensor):
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
 
     @property
-    def is_on(self) -> bool:
-        return self.coordinator.alarm_code != 0
+    def is_on(self) -> bool | None:
+        code = self.coordinator.alarm_code
+        return None if code is None else code != 0
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         code = self.coordinator.alarm_code
         codes = self.coordinator.alarm_codes
-        active = [codes.get(bit, f"alarm_bit_{bit}") for bit in active_alarm_bits(code)]
+        active = [codes.get(bit, f"alarm_bit_{bit}") for bit in active_alarm_bits(code or 0)]
         return {"active_alarms": active, "code": code}
 
 
@@ -73,8 +74,9 @@ class ThermorossiPelletSensor(ThermorossiBaseBinarySensor):
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
 
     @property
-    def is_on(self) -> bool:
-        return bool(self.coordinator.get(REG_PELLET))
+    def is_on(self) -> bool | None:
+        raw = self.coordinator.get(REG_PELLET)
+        return None if raw is None else raw != 0
 
 
 class ThermorossiChronoSensor(ThermorossiBaseBinarySensor):
@@ -82,5 +84,6 @@ class ThermorossiChronoSensor(ThermorossiBaseBinarySensor):
     _attr_translation_key = "chrono"
 
     @property
-    def is_on(self) -> bool:
-        return bool((self.coordinator.get(REG_FLAGS) or 0) & 0x1)
+    def is_on(self) -> bool | None:
+        raw = self.coordinator.get(REG_FLAGS)
+        return None if raw is None else bool(raw & 0x1)

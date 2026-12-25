@@ -5,10 +5,12 @@ from datetime import timedelta
 
 import asyncio
 
+import aiohttp
 import pytest
+from aiohttp.client_reqrep import ConnectionKey
 from homeassistant.components.diagnostics import REDACTED
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_HOST, STATE_OFF, STATE_ON, STATE_UNAVAILABLE
+from homeassistant.const import CONF_HOST, STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
@@ -836,3 +838,116 @@ async def test_scan_interval_defaults_to_30_seconds(
     aioclient_mock.post(STATUS_URL, json={"fwVer": "0.73"})
     await _setup(hass, config_entry)
     assert config_entry.runtime_data.update_interval == timedelta(seconds=30)
+
+
+def _connector_error() -> aiohttp.ClientConnectorError:
+    key = ConnectionKey(HOST, 80, False, True, None, None, None)
+    return aiohttp.ClientConnectorError(key, OSError(113, f"Connect call failed {HOST}"))
+
+
+@pytest.mark.parametrize(
+    ("polled", "actual", "service"), [(4, 0, "turn_off"), (0, 4, "turn_on")]
+)
+async def test_params_toggle_reads_state_first(
+    hass: HomeAssistant, aioclient_mock, config_entry, polled, actual, service
+) -> None:
+    """Switched on the stove's own panel since the last poll: nothing left to send."""
+    stove = await _setup_params(hass, aioclient_mock, config_entry, p2=polled)
+    stove.set(p2=actual)
+    await _switch(hass, service)
+    assert stove.toggles == 0
+
+
+async def test_params_toggle_not_sent_when_state_unreadable(
+    hass: HomeAssistant, aioclient_mock, config_entry
+) -> None:
+    stove = await _setup_params(hass, aioclient_mock, config_entry, p2=4)
+    stove.reply = {"result": False}
+    with pytest.raises(HomeAssistantError, match="not sent"):
+        await _switch(hass, "turn_off")
+    assert stove.toggles == 0
+
+
+@pytest.mark.parametrize(
+    ("error", "expected_toggles"), [(TimeoutError(), 1), (_connector_error(), 2)]
+)
+async def test_params_toggle_reply_lost(
+    hass: HomeAssistant, aioclient_mock, config_entry, caplog, error, expected_toggles
+) -> None:
+    """A retry must not undo a toggle the stove may have received; if the
+    connection itself failed, nothing was sent and the retry goes through."""
+    stove = ParamsStove()
+    toggles = 0
+
+    async def side_effect(method, url, data):
+        nonlocal toggles
+        if str(data) == "key=022":
+            toggles += 1
+            raise error
+        return await stove.side_effect(method, url, data)
+
+    aioclient_mock.post(GET_URL, side_effect=side_effect)
+    await _setup(hass, config_entry)
+
+    with pytest.raises(HomeAssistantError):
+        await _switch(hass, "turn_on")
+    # str(TimeoutError()) is empty: the log must still say what happened
+    assert f"({HOST}): {str(error) or 'TimeoutError'}" in caplog.text
+    try:
+        await _switch(hass, "turn_on")
+    except HomeAssistantError:
+        assert expected_toggles == 2
+    assert toggles == expected_toggles
+
+
+async def test_params_duct_fan_failure_keeps_other_entities(
+    hass: HomeAssistant, aioclient_mock, config_entry
+) -> None:
+    stove = ParamsStove()
+    stove.duct = [[94, 2]]
+    aioclient_mock.post(GET_URL, side_effect=stove.side_effect)
+    await _setup(hass, config_entry)
+
+    stove.duct = None
+    await _refresh(hass, config_entry)
+    assert hass.states.get("switch.thermorossi_stove").state == STATE_OFF
+    assert hass.states.get("select.thermorossi_ducted_fan_2").state == STATE_UNKNOWN
+
+    stove.duct = [[94, 3]]
+    await _refresh(hass, config_entry)
+    assert hass.states.get("select.thermorossi_ducted_fan_2").state == "3"
+
+
+async def test_alarm_stop_without_code_is_not_ok(
+    hass: HomeAssistant, aioclient_mock, config_entry
+) -> None:
+    await _setup_params(hass, aioclient_mock, config_entry, p2=8, p3=0)
+    assert hass.states.get("binary_sensor.thermorossi_error_stop").state == STATE_ON
+    assert hass.states.get("sensor.thermorossi_alarm_message").state == "unknown"
+
+
+async def test_missing_registers_are_unknown_not_fine(
+    hass: HomeAssistant, aioclient_mock, config_entry
+) -> None:
+    body = make_registers()
+    body["registers"] = [r for r in body["registers"] if r[0] not in (7, 9, 10)]
+    aioclient_mock.post(GET_URL, json=body)
+    await _setup(hass, config_entry)
+    for entity_id in (
+        "sensor.thermorossi_alarm_message",
+        "binary_sensor.thermorossi_alarm",
+        "binary_sensor.thermorossi_pellets_low",
+        "binary_sensor.thermorossi_chrono_active",
+    ):
+        assert hass.states.get(entity_id).state == STATE_UNKNOWN, entity_id
+
+
+async def test_diagnostics_connection_error_hides_host(
+    hass: HomeAssistant, aioclient_mock, config_entry
+) -> None:
+    aioclient_mock.post(GET_URL, json=make_registers())
+    await _setup(hass, config_entry)
+    aioclient_mock.post(STATUS_URL, exc=_connector_error())
+    diag = await async_get_config_entry_diagnostics(hass, config_entry)
+    assert diag["module_status"] == {"error": "ClientConnectorError"}
+    assert HOST not in str(diag)

@@ -54,6 +54,13 @@ class ThermorossiSwitch(ThermorossiEntity, SwitchEntity):
     async def _params_toggle(self, turn_on: bool) -> None:
         """Send the on/off toggle only when it moves the stove the requested way."""
         async with self.coordinator.toggle_lock:
+            # The last poll may be minutes old, and the stove may have been
+            # switched on its own panel since: a toggle would then do the opposite.
+            await self.coordinator.async_refresh()
+            if not self.coordinator.last_update_success:
+                raise HomeAssistantError(
+                    "Cannot read the current stove state: on/off command not sent"
+                )
             # A toggle sent a moment ago may not show in the state yet: sending
             # another one would undo it.
             pending = self.coordinator.toggle_pending_turn_on

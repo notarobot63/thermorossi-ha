@@ -14,6 +14,14 @@ _HOSTNAME_RE = re.compile(
     r'(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*$'
 )
 
+# Values identifying the user's network in a raw module reply
+_PRIVATE_JSON_RE = re.compile(r'("(?:ssid|network|name)"\s*:\s*)"(?:[^"\\]|\\.)*"')
+
+
+def redact_body(body: str) -> str:
+    """Hide the WiFi and module names in a raw JSON reply, before logging it."""
+    return _PRIVATE_JSON_RE.sub(r'\1"**REDACTED**"', body)
+
 
 def normalize_host(host: str) -> str:
     """Strip whitespace, surrounding IPv6 brackets and lowercase the host."""

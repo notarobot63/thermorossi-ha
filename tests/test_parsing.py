@@ -80,6 +80,16 @@ class ComputeAlarmCodeTests(unittest.TestCase):
         self.assertEqual(parsing.compute_alarm_code(0, 0), 0)
 
 
+class RedactBodyTests(unittest.TestCase):
+    def test_hides_names_and_keeps_the_rest(self) -> None:
+        body = '{"ssid": "Ma \\"Box\\"", "network":"x","params":[[0,1]],"name":""}'
+        self.assertEqual(
+            parsing.redact_body(body),
+            '{"ssid": "**REDACTED**", "network":"**REDACTED**",'
+            '"params":[[0,1]],"name":"**REDACTED**"}',
+        )
+
+
 class HostTests(unittest.TestCase):
     def test_normalize_host(self) -> None:
         self.assertEqual(parsing.normalize_host("  Stove.LAN "), "stove.lan")

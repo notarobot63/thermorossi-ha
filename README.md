@@ -7,12 +7,12 @@
 > Remember: if you don't like projects coded with AI help don't use them ;-)
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/integration)
-![HA min version](https://img.shields.io/badge/HA-2024.11%2B-blue)
+![HA min version](https://img.shields.io/badge/HA-2024.12%2B-blue)
 ![Languages](https://img.shields.io/badge/languages-EN%20%7C%20FR%20%7C%20IT%20%7C%20DE-green)
 
 Local polling integration for **Thermorossi** pellet stoves equipped with the **WiNET** WiFi module (Micronova).
 
-> Developed on a Thermorossi stove (WiNET firmware 0.73); firmwares 0.79 and 0.43 confirmed working by users. Other brands using a Micronova-based WiNET module may work but are **untested** - feedback welcome. See [Supported firmware](#supported-firmware).
+> Developed on a Thermorossi stove (WiNET firmware 0.73); firmwares 0.79, 0.43 and 0.17 confirmed working by users. Other brands using a Micronova-based WiNET module may work but are **untested** - feedback welcome. See [Supported firmware](#supported-firmware).
 
 No cloud. No account. Direct HTTP communication on your local network.
 
@@ -84,7 +84,7 @@ fan and setpoint sliders are unavailable in this state.
 
 ## Requirements
 
-- Home Assistant 2024.11 or later
+- Home Assistant 2024.12 or later
 - Thermorossi (or compatible) pellet stove with the **WiNET WiFi module** connected to your local network
 - The stove's local IP address (assign a static DHCP lease for reliability)
 
@@ -110,7 +110,7 @@ The integration detects the format by itself at the first read.
 ### Firmware 0.79
 
 Firmware 0.79 speaks another dialect of the WiNET API (a short `params` list
-instead of the register map), also used by 0.43 and reported on 0.17 and on other
+instead of the register map), also used by 0.43 and 0.17 and on other
 brands (e.g. Stufe a Pellet Italia). The integration detects it by itself and creates
 only the entities this firmware provides:
 
@@ -134,8 +134,8 @@ wrongly, and a warning is written to the log once. Please open an issue with a
 recording of the module's web page (see [Unsupported firmware](#unsupported-firmware))
 if that happens.
 
-On/off is a single **toggle** command on this firmware. The integration only
-sends it when it moves the stove the requested way: turning on a stove that
+On/off is a single **toggle** command on this firmware. The integration reads
+the stove state again just before, and only sends the command when it moves the stove the requested way: turning on a stove that
 is not off, or turning off a stove that is off or in final cleaning, does
 nothing. While a toggle has not yet shown in the stove state (up to 15 s), a
 request in the same direction does nothing and the opposite one is refused, so

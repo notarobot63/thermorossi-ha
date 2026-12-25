@@ -25,7 +25,8 @@ async def async_get_config_entry_diagnostics(
     try:
         module_status: Any = await coordinator.async_get_module_status()
     except (aiohttp.ClientError, TimeoutError, ValueError) as err:
-        module_status = {"error": repr(err)}
+        # Type only: the message of a connection error contains the IP address
+        module_status = {"error": type(err).__name__}
 
     return async_redact_data(
         {

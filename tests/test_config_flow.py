@@ -1,6 +1,8 @@
 """Tests for the Thermorossi config flow."""
 from __future__ import annotations
 
+from unittest.mock import patch
+
 import aiohttp
 import pytest
 from homeassistant import config_entries
@@ -168,3 +170,44 @@ async def test_options_flow_rejects_out_of_range(
             result["flow_id"], {CONF_SCAN_INTERVAL: value}
         )
     assert config_entry.options == {}
+
+
+@pytest.mark.parametrize("stove_reachable", [True, False])
+async def test_reconfigure_reloads_once(
+    hass: HomeAssistant, aioclient_mock, config_entry, caplog, stove_reachable
+) -> None:
+    """Loaded entry or failed setup (old address): exactly one reload."""
+    aioclient_mock.post(GET_URL, json=make_registers(), status=200 if stove_reachable else 500)
+    aioclient_mock.post("http://192.168.1.200/ajax/get-registers", json=make_registers())
+    config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    with patch.object(
+        hass.config_entries, "async_reload", wraps=hass.config_entries.async_reload
+    ) as reload:
+        result = await config_entry.start_reconfigure_flow(hass)
+        await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_HOST: "192.168.1.200"}
+        )
+        await hass.async_block_till_done()
+
+    assert reload.call_count == 1
+    assert config_entry.state is config_entries.ConfigEntryState.LOADED
+    assert config_entry.runtime_data.host == "192.168.1.200"
+    assert "update listener" not in caplog.text
+
+
+async def test_unexpected_reply_log_hides_wifi_name(
+    hass: HomeAssistant, aioclient_mock, caplog
+) -> None:
+    """Users are asked to paste this log line in public issues."""
+    body = make_params()
+    body["params"] = [[0, 46]]
+    aioclient_mock.post(GET_URL, json=body)
+    aioclient_mock.post(STATUS_URL, json={"fwVer": "0.99"})
+    result = await _start(hass, HOST)
+    assert result["errors"] == {"base": "unexpected_payload"}
+    line = next(r.getMessage() for r in caplog.records if "Unexpected reply" in r.getMessage())
+    assert "MonReseau" not in line
+    assert "[0,46]" in line.replace(" ", "")

@@ -74,6 +74,12 @@ from .parsing import (
 
 _LOGGER = logging.getLogger(__name__)
 
+
+def _describe(err: Exception) -> str:
+    """Return a log-friendly error text (str() of a TimeoutError is empty)."""
+    return str(err) or type(err).__name__
+
+
 type ThermorossiConfigEntry = ConfigEntry[ThermorossiCoordinator]
 
 
@@ -161,15 +167,16 @@ class ThermorossiCoordinator(DataUpdateCoordinator[dict[int, int]]):
         return self.status_code == ERROR_STATE
 
     @property
-    def alarm_code(self) -> int:
-        """Return the alarm bit field (0 = no alarm)."""
+    def alarm_code(self) -> int | None:
+        """Return the alarm bit field (0 = no alarm), or None if not reported."""
         if self.is_params:
             # The bit field briefly flickers during ignition; the official page
             # only shows it once the stove is stopped on an alarm.
             return (self.get(PARAM_ALARM) or 0) if self.in_error else 0
-        return compute_alarm_code(
-            self.get(REG_ALARM_MSB) or 0, self.get(REG_ALARM_LSB) or 0
-        )
+        msb, lsb = self.get(REG_ALARM_MSB), self.get(REG_ALARM_LSB)
+        if msb is None or lsb is None:
+            return None
+        return compute_alarm_code(msb, lsb)
 
     @property
     def alarm_codes(self) -> dict[int, str]:
@@ -215,7 +222,7 @@ class ThermorossiCoordinator(DataUpdateCoordinator[dict[int, int]]):
         try:
             body = await self._post(API_GET_REGISTERS, payload)
         except (aiohttp.ClientError, TimeoutError) as err:
-            raise UpdateFailed(f"Connection error to stove ({self.host}): {err}") from err
+            raise UpdateFailed(f"Connection error to stove ({self.host}): {_describe(err)}") from err
         except ValueError as err:
             raise UpdateFailed(f"Invalid response from stove ({self.host}): {err}") from err
         self.last_payloads[payload] = body
@@ -315,17 +322,17 @@ class ThermorossiCoordinator(DataUpdateCoordinator[dict[int, int]]):
         """Category 6 values, read only on stoves that showed the ducted fan there."""
         if self.has_duct_fan is False:
             return {}
-        if self.has_duct_fan:
-            return await self._parse(await self._read(PARAMS_DUCT_PAYLOAD), DIALECT_PARAMS)
-        # First poll: a module without this category must not fail the setup.
-        # shortcut: a transient error here hides the fan until the integration is
+        # The fan is secondary: a failed read must not make every other entity
+        # unavailable, nor fail the setup on a module without this category.
+        # shortcut: a transient error at the first poll hides the fan until the integration is
         # reloaded; retry the probe if users report it.
         try:
             duct = parse_registers(await self._read(PARAMS_DUCT_PAYLOAD), DIALECT_PARAMS)
         except (UpdateFailed, ValueError) as err:
-            _LOGGER.debug("No category 6 on stove (%s): %s", self.host, err)
+            _LOGGER.debug("Could not read category 6 on stove (%s): %s", self.host, err)
             duct = {}
-        self.has_duct_fan = PARAM_DUCT_FAN_2 in duct
+        if self.has_duct_fan is None:
+            self.has_duct_fan = PARAM_DUCT_FAN_2 in duct
         return duct if self.has_duct_fan else {}
 
     async def _read_params_settings(self) -> dict[str, Any]:
@@ -400,22 +407,33 @@ class ThermorossiCoordinator(DataUpdateCoordinator[dict[int, int]]):
     async def async_toggle_power(self, turn_on: bool) -> bool:
         """Send the "params" dialect on/off TOGGLE.
 
-        The caller must hold toggle_lock and have checked the current state:
+        The caller must hold toggle_lock and have just read the current state:
         the same command turns a stopped stove on and a running stove off.
         """
+        status = self.status_code
         try:
             result = await self._post(API_GET_REGISTERS, PARAMS_TOGGLE_PAYLOAD)
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
-            _LOGGER.error("Error sending on/off to stove (%s): %s", self.host, err)
+            _LOGGER.error(
+                "Error sending on/off to stove (%s): %s", self.host, _describe(err)
+            )
+            if not isinstance(err, aiohttp.ClientConnectorError):
+                # Only the reply is known to be lost: the stove may have obeyed,
+                # and a retry would then undo the command.
+                self._arm_toggle_guard(status, turn_on)
             return False
         if not (isinstance(result, dict) and result.get("result") is True):
             _LOGGER.error("Stove (%s) rejected on/off: %r", self.host, result)
             return False
+        self._arm_toggle_guard(status, turn_on)
+        return True
+
+    def _arm_toggle_guard(self, status: int | None, turn_on: bool) -> None:
+        """Remember a toggle sent from this status, and poll until it shows."""
         self._toggle_sent_at = time.monotonic()
-        self._toggle_status = self.status_code
+        self._toggle_status = status
         self._toggle_turn_on = turn_on
         self._schedule_fast_poll()
-        return True
 
     async def async_set_register(self, reg_id: int, value: int) -> bool:
         """Write a register, then poll quickly so the new state shows up fast."""
@@ -426,7 +444,9 @@ class ThermorossiCoordinator(DataUpdateCoordinator[dict[int, int]]):
         try:
             result = await self._post(API_SET_REGISTER, payload)
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
-            _LOGGER.error("Error writing register %s on stove (%s): %s", reg_id, self.host, err)
+            _LOGGER.error(
+                "Error writing register %s on stove (%s): %s", reg_id, self.host, _describe(err)
+            )
             return False
 
         if not (isinstance(result, dict) and result.get("result") is True):
