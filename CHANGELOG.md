@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.8.2]
+
+### Fixed (`params` format)
+- If the module refused the settings request (`key=019`) just once at startup, a firmware 0.17 stove kept its setpoint shown at half its value, and written doubled, until the integration was reloaded. A refused request is now sent again every 10 minutes.
+
 ## [1.8.1]
 
 ### Fixed (`params` format)
