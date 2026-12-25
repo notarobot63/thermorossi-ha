@@ -127,6 +127,8 @@ PARAMS_TOGGLE_PAYLOAD = "key=022"
 # Module settings (tempDiv, setTempDiv, numPower, custom), read once by the
 # official page; firmware 0.43 sends them only here, not with the values
 PARAMS_SETTINGS_PAYLOAD = "key=019"
+# Ask again at most this often (s) after a refusal, in case it was a passing one
+PARAMS_SETTINGS_RETRY_INTERVAL = 600
 
 PARAM_AIR_TEMP = 0     # Ambient temperature: value * tempDiv °C
 PARAM_STATUS = 2       # Stove state (PARAMS_STATUS_CODES)

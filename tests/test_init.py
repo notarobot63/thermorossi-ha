@@ -951,3 +951,47 @@ async def test_diagnostics_connection_error_hides_host(
     diag = await async_get_config_entry_diagnostics(hass, config_entry)
     assert diag["module_status"] == {"error": "ClientConnectorError"}
     assert HOST not in str(diag)
+
+
+async def test_params_settings_refusal_asked_again(
+    hass: HomeAssistant, aioclient_mock, config_entry
+) -> None:
+    """A passing refusal of key=019 must not leave a 0.17 setpoint halved for good."""
+    stove = ParamsStove()
+    for field in ("tempDiv", "setTempDiv"):
+        del stove.reply[field]
+    stove.settings = {"result": False}
+    fail = False
+
+    async def side_effect(method, url, data):
+        if fail and str(data) == "key=019":
+            stove.settings_reads += 1
+            raise TimeoutError
+        return await stove.side_effect(method, url, data)
+
+    aioclient_mock.post(GET_URL, side_effect=side_effect)
+    await _setup(hass, config_entry)
+    coordinator = config_entry.runtime_data
+    setpoint = "number.thermorossi_temperature_setpoint"
+    assert hass.states.get(setpoint).state == "11.5"
+
+    # Not at every poll: firmware 0.43 refuses each time
+    await _refresh(hass, config_entry)
+    assert stove.settings_reads == 1
+
+    # Refused again (0.43), then no answer: the stove stays available
+    for reads, fail in ((2, False), (3, True)):
+        coordinator._params_settings_read_at -= 601
+        await _refresh(hass, config_entry)
+        await _refresh(hass, config_entry)
+        assert stove.settings_reads == reads
+        assert hass.states.get(setpoint).state == "11.5"
+
+    # Answered at last: whole degrees, and no further read
+    fail = False
+    stove.settings = {"numPower": 5}
+    for _ in range(2):
+        coordinator._params_settings_read_at -= 601
+        await _refresh(hass, config_entry)
+        assert hass.states.get(setpoint).state == "23.0"
+        assert stove.settings_reads == 4

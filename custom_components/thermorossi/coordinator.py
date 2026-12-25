@@ -54,6 +54,7 @@ from .const import (
     PARAMS_GET_PAYLOAD,
     PARAMS_REQUIRED,
     PARAMS_SETTINGS_PAYLOAD,
+    PARAMS_SETTINGS_RETRY_INTERVAL,
     PARAMS_STATUS_CODES,
     PARAMS_STATUS_OPTIONS,
     PARAMS_TOGGLE_GUARD,
@@ -109,6 +110,7 @@ class ThermorossiCoordinator(DataUpdateCoordinator[dict[int, int]]):
         self.toggle_lock = asyncio.Lock()
         self._warned_custom = False
         self._params_settings: dict[str, Any] | None = None
+        self._params_settings_read_at = 0.0
         # "params" dialect: ducted fan 2 found in category 6 (None = not checked yet)
         self.has_duct_fan: bool | None = None
         # Raw get-registers replies, by request payload, for diagnostics
@@ -338,6 +340,21 @@ class ThermorossiCoordinator(DataUpdateCoordinator[dict[int, int]]):
     async def _read_params_settings(self) -> dict[str, Any]:
         """Read the module settings once, for firmwares that leave them out of the values."""
         if self._params_settings is not None:
+            if self._params_settings.get("result") is not False:
+                return self._params_settings
+            # Firmware 0.43 always refuses, but on 0.17 a passing refusal at startup
+            # would leave the setpoint shown at half its value and written doubled.
+            now = time.monotonic()
+            if now - self._params_settings_read_at < PARAMS_SETTINGS_RETRY_INTERVAL:
+                return self._params_settings
+            self._params_settings_read_at = now
+            try:
+                body = await self._read(PARAMS_SETTINGS_PAYLOAD)
+            except UpdateFailed as err:
+                _LOGGER.debug("Could not read the module settings again: %s", err)
+            else:
+                if isinstance(body, dict):
+                    self._params_settings = body
             return self._params_settings
         # A failed read fails the update: unscaled values would be shown
         # doubled and a setpoint written at the wrong scale.
@@ -347,6 +364,7 @@ class ThermorossiCoordinator(DataUpdateCoordinator[dict[int, int]]):
             return {}
         # Kept even without divisors: firmware 0.43 always answers {"result": false}
         self._params_settings = body
+        self._params_settings_read_at = time.monotonic()
         return body
 
     def _dialect_changed(self) -> NoReturn:
