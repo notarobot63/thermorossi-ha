@@ -1,0 +1,29 @@
+name: Tests
+
+# Shared by Validate (every push) and Release (before publishing)
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.13 stops at Home Assistant 2026.2; current releases need 3.14
+        python-version: ["3.13", "3.14"]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -r requirements_test.txt
+      - name: Align habluetooth with this Home Assistant release
+        run: |
+          constraints=$(python -c "import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).parent / 'package_constraints.txt')")
+          pip install habluetooth -c "$constraints"
+      - run: pytest -q
