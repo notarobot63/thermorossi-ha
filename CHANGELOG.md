@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.8.1]
+
+### Fixed (`params` format)
+- On/off could do the opposite of what was asked when the stove had been switched on its own panel since the last poll: turning off a stove that was already off started it. The stove state is now read again just before the toggle is sent, and nothing is sent if it cannot be read.
+- When the reply to an on/off command was lost (timeout), a second attempt could undo the first one. It is now treated as possibly received.
+- A failed read of the ducted fan no longer makes every entity unavailable.
+
+### Fixed
+- **Alarm message** showed "OK" when the stove was stopped on an alarm without any alarm code; it now shows an unknown alarm. Alarm, pellet and chrono sensors are unknown, instead of "no problem", if the module does not report their registers.
+- The WiFi name is removed from the *Unexpected data* log line, and the IP address from the connection error in the diagnostics.
+- Changing the stove address reloaded the integration twice and logged a Home Assistant warning.
+- Timeouts were logged with an empty message.
+
+### Changed
+- Home Assistant 2024.12 is now the minimum: the options form never worked on 2024.11.
+
 ## [1.8.0]
 
 ### Added
